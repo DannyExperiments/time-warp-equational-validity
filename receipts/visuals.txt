@@ -1,0 +1,1 @@
+Pillow 13.0.0 with macOS Arial Unicode and Arial Bold. Five 1080×584 frames rendered and visually inspected. Fresh generation matches the checked-in GIF and HTML byte-for-byte. All five HTML stage-selection handlers exercised with a local DOM harness.

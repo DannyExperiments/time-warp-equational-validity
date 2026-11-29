@@ -1,0 +1,2 @@
+Tectonic 0.17 with a pre-existing local bundle and SOURCE_DATE_EPOCH=1795910400. Two fresh two-input rebuilds gave identical PDF bytes. Three A4 pages rendered and inspected. No overfull boxes or unresolved references.
+PDF SHA-256: d23e47d59970d5b72893dd1ead73fd0940639c1c9808e4e9783667cf33a42fb4

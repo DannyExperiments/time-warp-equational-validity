@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "Cite the manuscript and record the Git commit of the copy you used."
+title: "Equational validity for the time-warp algebra is coNP-complete"
+authors:
+  - name: "DannyExperiments"
+type: software
+keywords:
+  - time-warp algebra
+  - equational validity
+  - coNP-completeness
+  - distributive lattice-ordered monoids
+  - threshold certificates

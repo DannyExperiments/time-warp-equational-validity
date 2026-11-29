@@ -1,0 +1,6 @@
+'TimeWarp.high_composition' depends on axioms: [propext, Quot.sound]
+'TimeWarp.low_composition' depends on axioms: [propext, Quot.sound]
+'TimeWarp.finite_upper_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'TimeWarp.lambda_upper_bound' depends on axioms: [propext]
+'TimeWarp.first_crossing_threshold' depends on axioms: [propext, Quot.sound]
+'TimeWarp.rank_successor' depends on axioms: [propext, Classical.choice, Quot.sound]

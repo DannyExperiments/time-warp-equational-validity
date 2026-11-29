@@ -1,0 +1,87 @@
+\documentclass[a4paper,11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+\raggedbottom
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newcommand{\N}{\mathbb N}
+\newcommand{\id}{\mathrm{id}}
+\title[Time-warp equations]{Equational validity for the time-warp algebra is coNP-complete}
+\date{29 November 2026}
+\begin{document}
+\begin{abstract}
+We prove a coNP upper bound for the validity of equations in the time-warp algebra with involution, where the input terms are syntax trees. A certificate of nonvalidity propagates one signed threshold per visited occurrence. An extra label distinguishes a sequence tending to infinity through finite values from a sequence that takes infinity at a finite input. This distinction allows local involution rules and a rank compression that preserves the successor tests. Together with a direct reduction from CNF unsatisfiability, this gives coNP-completeness.
+\end{abstract}
+\maketitle
+
+\section{Statement}
+Van Gool, Guatto, Metcalfe and Santschi give an exponential upper bound and record coNP-hardness for the involution-free reduct, leaving tight complexity open \cite[\S5]{warps}. The lower bound also follows via the equational theory of distributive lattice-ordered monoids \cite{dmon}. Our upper bound operates on the original term trees and includes involution.
+
+Let $C=\N\cup\{\omega\}$ with $0\in\N$. A time warp is a monotone $f\colon C\to C$ with $f(0)=0$ and $f(\omega)=\sup_{n\in\N}f(n)$. These conditions express preservation of arbitrary suprema on $C$. Meet and join are pointwise, composition has its usual order $(f\circ g)(a)=f(g(a))$, and $\id$ is the identity. The involution satisfies
+\[
+ f'(a)=\sup\{b\in C:f(b)<a\},\qquad \sup\varnothing=0.
+\]
+This is the point-value description of the source operation \cite[Proposition 2.7]{warps}.
+
+\begin{theorem}
+Given two finite syntax trees over meet, join, composition, identity and involution, deciding whether their evaluations agree under every assignment of time warps is coNP-complete under polynomial-time many-one reductions.
+\end{theorem}
+
+\section{The extra tail label}
+Adjoin $\lambda$ with $n<\lambda<\omega$ for all $n\in\N$, obtaining a comparison chain $D$. Keep $f$ unchanged on $C$, and define its monotone extension $\widehat f$ by the following three cases.
+\[
+\begin{array}{c|cc}
+\text{Finite-input behavior of }f & \widehat f(\lambda) & \widehat f(\omega)\\\hline
+\text{Eventually constant at }L\in\N & L & L\\
+\text{Unbounded, always finite} &\lambda&\omega\\
+\text{Eventually }\omega &\omega&\omega
+\end{array}
+\]
+This extension commutes with identity, composition, meet and join. At $\lambda$, if the inner map of a composition is eventually constant on finite inputs, evaluate the outer map at that eventual value. Otherwise the inner map passes through finite values cofinal in $\N$ and the outer map determines the tail type and eventual value. For meet and join, a bounded or eventually-$\omega$ tail is eventually ordered against an unbounded finite tail according to their labels. Two unbounded finite tails have both unbounded minimum and unbounded maximum, and two eventually constant tails give the corresponding eventual minimum and maximum.
+
+\newpage
+Write $H(t,a,b)$ for $\widehat t(a)\ge b$ and $L(t,a,b)$ for $\widehat t(a)<b$. For a zero threshold the high comparison is true and the low comparison false. Otherwise $H(f',a,b)$ is equivalent to $L(f,x,y)$, with $(x,y)$ given by the table. Negating both sides gives the low comparison rule.
+\[
+\begin{array}{c|ccc}
+a\backslash b& b\in\N_{>0} & \lambda & \omega\\\hline
+a\in\N &(b,a)&(\omega,a)&(\omega,a)\\
+\lambda &(b,\omega)&(\lambda,\omega)&(\omega,\omega)\\
+\omega &(b,\omega)&(\lambda,\omega)&(\lambda,\omega)
+\end{array}
+\]
+To verify it, take positive finite $b$ first. For $a\in C$, the initial segment defining $f'(a)$ has supremum at least $b$ exactly when it contains $b$, because otherwise it is bounded by $b-1$. For $a=\lambda$, the finite-input involution tail meets the threshold $b$ exactly when $f'(n)\ge b$ for some finite $n$, or equivalently when $f(b)<\omega$. For finite $a>0$, the involution takes $\omega$ precisely if no finite input reaches $a$, which is precisely $f(\omega)<a$. Both predicates are false at $a=0$. At $a=\omega$ there is no finite crossing exactly when $\widehat f(\lambda)<\omega$.
+
+For the last two thresholds in the $a=\lambda$ row, there are three cases. If $f$ is eventually finite constant at $L$, then $f'(n)=\omega$ for finite $n>L$. If $f$ is unbounded finite, then $f'(n)$ stays finite at each finite input and is unbounded because $n>f(k)$ gives $f'(n)\ge k$. Finally, if $f$ first takes $\omega$ at finite $r>0$, then $f'(n)=r-1$ for all finite $n>f(r-1)$. Thus high threshold $\lambda$ at $a=\lambda$ holds in the first two cases, and high threshold $\omega$ only in the first case. These are precisely the two stated comparisons of $f$.
+
+\section{A polynomial certificate}
+If two time warps differ, they differ at a finite input $a$, since their $\omega$-values are determined by the finite values. At such an input, a finite positive threshold $b$ separates the two values. Start one tree with the high query and the other with the low query at $(a,b)$. Process each visited occurrence by its outermost operation.
+\begin{itemize}
+\item At identity, check the comparison directly. At a variable, guess its exact label at $a$, check the comparison, and record the observation.
+\item For a high meet or a low join, require the same query at both children. For a low meet or a high join, choose one child and require the same query there.
+\item For a high composition $f\circ g$, guess $z\in D$ and ask for $\widehat g(a)\ge z$ and $\widehat f(z)\ge b$. For a low composition, ask for $\widehat g(a)\le z$ and $\widehat f(z)<b$. Monotonicity makes each pair sufficient, and the exact value $z=\widehat g(a)$ shows completeness. Encode $\widehat g(a)\le z$ by the low query at $z+1$ if $z$ is finite, by the low query at $\omega$ if $z=\lambda$, and by omitting the inner query if $z=\omega$.
+\item For involution, use the comparison table and switch signs, with the direct rule at threshold zero.
+\end{itemize}
+
+\begin{lemma}[Joint realization]
+One variable's recorded values are realized by a time warp if the following tests pass for some choice of finite-input tail type. Append the corresponding two tail observations and $(0,0)$. Check that the sample table is monotone, including equality of outputs at repeated inputs, and that no finite input has output $\lambda$.
+\end{lemma}
+\begin{proof}
+The tests are necessary. To prove sufficiency, up to the largest sampled finite input, hold the output at the last prescribed value. In the bounded finite case, use the prescribed eventual value $L$ after that input. It is at least every prescribed finite output. In the unbounded finite case every prescribed finite output is finite, and one can increase by one at each later finite input. In the eventual-$\omega$ case, set every later finite value to $\omega$. Give the warp its prescribed value at $\omega$. The resulting monotone map starts at zero and its supremum along finite inputs is that prescribed value. Its comparison value at $\lambda$ is also the prescribed one.
+\end{proof}
+
+The same realization is used at all leaves of a variable, across both trees. Unobserved variables may be identity. Therefore the local tests imply that both root comparisons hold, by induction over the visited subtrees. Conversely, any actual separating valuation supplies the guesses and the successful local tests.
+
+\newpage
+There is at most one query per occurrence. An uncompressed successful trace has $O(m)$ mentioned labels for $m$ input nodes, including both members of every checked finite successor pair, any finite tail values, and zero. Replace finite labels by their ranks in their sorted distinct list, beginning at zero. This preserves order and equality and leaves the finite labels below $\lambda$ and $\omega$. If $z,z+1$ occur in the trace, no integral label lies between them, so their ranks are still adjacent. All verification tests survive. Joint realization now gives actual warps for the compressed tables. Thus a successful trace can use $O(\log(m+1))$ bits per finite label, and checking every local rule and each table is polynomial. Nonvalidity is in NP.
+
+\subsection*{Example}
+For a concrete counterexample to $(f\circ g)'=\id$, use $a=5,b=3$, with the left side low and the identity high. The left comparison becomes $(f\circ g)(3)\ge5$. Choose $z=4$, with observations $g(3)=4$ and $f(4)=5$. Realize them with $f(0)=g(0)=0$ and $f(n)=g(n)=n+1$ at positive finite $n$, giving both maps unbounded finite tails. The first crossing of 5 by the composite is 3, so $(f\circ g)'(5)=2<3\le5=\id(5)$. The finite labels $0,3,4,5$ compress to $0,1,2,3$. After compression, $a=3,b=1$, the guessed intermediate value is 2, and the new observations are $g(1)=2,f(2)=3$. They can be realized by the same explicit pair of maps.
+\section{Hardness}
+Reduce CNF unsatisfiability with nonempty clauses and at least one Boolean variable. Introduce variables $X_i,Y_i$ for the two literals of each index $i$. Let $P$ be the meet of all clause joins and all $X_i\vee Y_i$, and let $Q$ be the join of all $X_i\wedge Y_i$. The output equation is $P\wedge Q=P$. If it fails, at a separating threshold exactly one of $X_i,Y_i$ is high for every $i$, and every clause contains a high literal. This gives a satisfying assignment. Conversely, assign identity to the true literal and the zero warp to the false one in each pair. At input and threshold 1, $P$ is high and $Q$ is low. Therefore the equation holds exactly on unsatisfiable instances. The construction uses only polynomial-size trees, with a constant-factor duplication of $P$. This completes the proof.
+
+\bibliographystyle{amsplain}
+\bibliography{references}
+\end{document}

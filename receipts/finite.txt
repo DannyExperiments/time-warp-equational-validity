@@ -1,0 +1,2 @@
+504,504 exact involution threshold comparisons passed
+10,000 exact successor/rank diagnostics passed

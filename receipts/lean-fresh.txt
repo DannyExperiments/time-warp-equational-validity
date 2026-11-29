@@ -1,0 +1,1 @@
+Lean 4.30.0. Fresh package directory, no external Lake packages. Lake build succeeds and warning-as-error axiom output matches lean-axioms.txt. Six theorem statements, with standard Lean axioms only.

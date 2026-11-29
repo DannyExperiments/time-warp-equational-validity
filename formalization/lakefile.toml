@@ -1,0 +1,6 @@
+name = "timeWarpThresholds"
+version = "1.0.0"
+defaultTargets = ["Thresholds"]
+
+[[lean_lib]]
+name = "Thresholds"

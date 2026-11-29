@@ -1,0 +1,26 @@
+name: Partial Lean check · certificate lemmas
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  frontier:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@38fbc41a8c28c4cbaec22d7f7de508ec2e7c0dd9
+        with:
+          lake-package-directory: formalization
+          auto-config: false
+          build: false
+          test: false
+          lint: false
+          use-mathlib-cache: false
+          use-github-cache: false
+      - name: Check threshold certificate lemmas
+        shell: bash
+        working-directory: formalization
+        run: |
+          lean -DwarningAsError=true Thresholds.lean > ../actual-axioms.txt
+      - run: diff -u receipts/lean-axioms.txt actual-axioms.txt
