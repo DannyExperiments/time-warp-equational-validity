@@ -1,3 +1,5 @@
-# Status
+# Review and publication status
 
-Private release candidate for Q3564. The complete mathematical argument and scoped literature review are available alongside their internal audits. Six supporting statements were rebuilt in Lean. The PDF and figures were generated and checked locally. External peer review, remote CI and DOI deposition remain pending.
+Equational validity for the time-warp algebra is coNP-complete. The mathematical argument and literature search were independently reviewed within the project. The manuscript has not undergone external peer review. The scope of the Lean formalization and computational checks is recorded in the [claims matrix](CLAIMS_EVIDENCE_MATRIX.md).
+
+[Audited version 1.0.0](https://github.com/DannyExperiments/time-warp-equational-validity/releases/tag/v1.0.0) · [Zenodo archive](https://doi.org/10.5281/zenodo.24649930)

@@ -1,3 +1,3 @@
 # License status
 
-A release license has not been selected for this private candidate. The linked source works retain their own rights and licenses.
+All rights reserved. This release grants no repository-wide reuse license. Linked sources retain their own terms.
