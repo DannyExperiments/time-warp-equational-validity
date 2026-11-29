@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root{color-scheme:light;--paper:#f6f4ed;--white:#fffefa;--ink:#172b35;--muted:#4c636b;--border:#cad4cf;--teal:#076e69}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 system-ui,sans-serif}
+main{max-width:74rem;margin:auto;padding:clamp(1rem,4vw,3.25rem)}
+header{max-width:61rem}h1{font-size:clamp(1.72rem,5vw,3.45rem);line-height:1.04;letter-spacing:-.045em;max-width:19em;margin:.3rem 0 .8rem;font-weight:760}
+header p{max-width:53rem;color:var(--muted);margin:.55rem 0 1.5rem}
+.panel{border:1px solid var(--border);border-radius:1.1rem;overflow:hidden;background:var(--white)}
+.toolbar{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;padding:.8rem 1rem;border-bottom:1px solid var(--border)}
+.toolbar div{display:flex;gap:.38rem;align-items:center;flex-wrap:wrap}
+button{cursor:pointer;padding:.4rem .65rem;border:1px solid #9fb4af;border-radius:.45rem;background:var(--white);color:var(--ink);font:inherit;font-weight:650}
+button:hover{background:#e8f2ee}button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:white}
+button:focus-visible,canvas:focus-visible{outline:3px solid #a84e30;outline-offset:-3px}
+.viewport{position:relative;background:radial-gradient(ellipse at 50% 35%,#fffefa,#f0f3ed 95%)}
+canvas{display:block;width:100%;height:clamp(23rem,55vw,36rem);cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+.coordinates{display:grid;grid-template-columns:minmax(12rem,1.15fr) minmax(12rem,1fr);gap:1rem;padding:1rem;border-top:1px solid var(--border)}
+h2{font-size:.83rem;text-transform:uppercase;letter-spacing:.09em;margin:0 0 .35rem}
+.legend{list-style:none;display:flex;flex-wrap:wrap;gap:.25rem 1.1rem;margin:0;padding:0}
+.legend li{display:flex;align-items:center;gap:.44rem} .sample{width:.78rem;height:.78rem;border-radius:50%;display:inline-block}
+#readout{margin:0;font-variant-numeric:tabular-nums;color:var(--muted)}
+.note,.help{font-size:.91rem;color:var(--muted);margin:.75rem 0 0}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:38rem){.coordinates{grid-template-columns:1fr}canvas{height:23rem}button{min-height:2.55rem}}
+</style>
+</head>
+<body>
+<main>
+<header><h1 id="title"></h1><p id="caption"></p></header>
+<section class="panel" aria-label="Interactive orthographic model">
+<div class="toolbar" aria-label="Camera controls">
+<div aria-label="Rotate camera">
+<button id="left" aria-label="Rotate left">←</button><button id="right" aria-label="Rotate right">→</button>
+<button id="up" aria-label="Tilt up">↑</button><button id="down" aria-label="Tilt down">↓</button>
+</div>
+<div aria-label="Zoom and reset">
+<button id="smaller" aria-label="Zoom out">−</button><button id="larger" aria-label="Zoom in">+</button>
+<button id="reset">Reset view</button>
+<button id="spin" aria-pressed="false">Auto-rotate</button>
+<button id="labels" aria-pressed="true">Point labels</button>
+</div>
+</div>
+<div class="viewport"><canvas id="plot" tabindex="0" role="img" aria-describedby="controls-help model-note">Interactive three-dimensional coordinate plot. The legend and coordinate list provide the same model data.</canvas></div>
+<div class="coordinates">
+<div><h2>Legend</h2><ul id="legend" class="legend"></ul></div>
+<div><h2>Coordinate readout</h2><p id="readout" aria-live="polite">Select a point to read its coordinates.</p></div>
+</div>
+</section>
+<p class="help" id="controls-help">Drag or use the arrow keys to rotate. Use + and − to zoom, Home to reset, and N to cycle through points. Orthographic projection uses the same scale on all three axes.</p>
+<p class="note" id="model-note"></p>
+<details class="note"><summary>Coordinate list</summary><ol id="point-list"></ol></details>
+<noscript><p>Use the accompanying rotating GIF for the same model.</p></noscript>
+</main>
+<script>
+"use strict";
+const data = __DATA__;
+const $ = id => document.getElementById(id);
+$("title").textContent = data.title;
+$("caption").textContent = data.caption;
+$("model-note").textContent = data.note;
+const canvas = $("plot");
+canvas.setAttribute("aria-label", data.title);
+const ctx = canvas.getContext("2d");
+const xyz = data.points.map(p => p.slice(1));
+const lo = [0, 1, 2].map(i => Math.min(...xyz.map(p => p[i])));
+const hi = [0, 1, 2].map(i => Math.max(...xyz.map(p => p[i])));
+const center = lo.map((v, i) => (v + hi[i]) / 2);
+const span = Math.max(...hi.map((v, i) => v - lo[i]), 0.01);
+const base = lo.map(v => v - span * .105);
+const end = hi.map(v => v + span * .16);
+const origin = () => base.slice();
+const axisEnd = i => base.map((v, axis) => i === axis ? end[axis] : v);
+const corners = [0, 1, 2, 3, 4, 5, 6, 7].map(n => base.map((v, axis) => n & (1 << axis) ? end[axis] : v));
+const radius = Math.max(...corners.map(p => Math.hypot(...p.map((v, i) => v - center[i]))));
+const axisColors = ["#6c8088", "#6c8088", "#6c8088"];
+const fmt = value => Number(value.toFixed(3)).toString().replace("-", "−");
+const describe = index => {
+  const p = data.points[index];
+  return (p[0] || "Point " + (index + 1)) + " · " + data.axes.map((axis, i) => axis + " " + fmt(p[i + 1])).join(" · ");
+};
+data.legend.forEach((label, i) => {
+  const li = document.createElement("li");
+  const sample = document.createElement("span");
+  sample.className = "sample";
+  sample.style.background = data.palette[i];
+  li.append(sample, document.createTextNode(label));
+  $("legend").append(li);
+});
+data.points.forEach((_, i) => {
+  const item = document.createElement("li");
+  item.textContent = describe(i);
+  $("point-list").append(item);
+});
+
+const initial = { yaw: -.94, tilt: .43, zoom: 1 };
+let yaw = initial.yaw, tilt = initial.tilt, zoom = initial.zoom;
+let showLabels = true, playing = false, selected = -1, latest = 0, animationFrame = 0;
+let projected = [], width = 0, height = 0, pointer = null;
+
+function project(point, scale) {
+  const [x,y,z] = point.map((v, i) => v - center[i]);
+  const h = Math.cos(yaw)*x - Math.sin(yaw)*y;
+  const d = Math.sin(yaw)*x + Math.cos(yaw)*y;
+  return [width/2 + scale*h, height/2 - scale*(Math.cos(tilt)*z + Math.sin(tilt)*d),
+          Math.cos(tilt)*d - Math.sin(tilt)*z];
+}
+function line(a, b, color, weight = 1, dashed = false) {
+  ctx.beginPath();
+  ctx.setLineDash(dashed ? [3, 5] : []);
+  ctx.moveTo(a[0], a[1]);ctx.lineTo(b[0], b[1]);
+  ctx.strokeStyle = color;ctx.lineWidth = weight;ctx.stroke();ctx.setLineDash([]);
+}
+function arrow(a, b, color, head = 8) {
+  const angle = Math.atan2(b[1]-a[1], b[0]-a[0]);
+  ctx.beginPath();ctx.moveTo(b[0], b[1]);
+  ctx.lineTo(b[0]-head*Math.cos(angle-.43), b[1]-head*Math.sin(angle-.43));
+  ctx.lineTo(b[0]-head*Math.cos(angle+.43), b[1]-head*Math.sin(angle+.43));
+  ctx.closePath();ctx.fillStyle=color;ctx.fill();
+}
+function ticks(lo, hi) {
+  if (hi === lo) return [lo];
+  const step0 = (hi-lo) / 3.4;
+  const power = 10 ** Math.floor(Math.log10(step0));
+  const step = ([1,2,2.5,5,10].find(v => v * power >= step0)) * power;
+  const out = [lo];
+  for (let v = step * Math.ceil(lo/step + 1e-9); v < hi - step*.22; v += step)
+    if (v > lo + step*.22) out.push(v);
+  out.push(hi);
+  return out;
+}
+function textAt(text, x, y, color, font, align = "left") {
+  ctx.font = font;ctx.textAlign = align;ctx.textBaseline = "middle";
+  ctx.strokeStyle = "#fffefa";ctx.lineWidth = 3;ctx.lineJoin = "round";
+  ctx.strokeText(text,x,y);ctx.fillStyle = color;ctx.fillText(text,x,y);
+}
+function axis(endAt, startAt, axis, p, labels) {
+  const color = axisColors[axis];
+  const dx = endAt[0]-startAt[0], dy = endAt[1]-startAt[1];
+  const l = Math.hypot(dx, dy);
+  if (l < 3) return;
+  line(startAt, endAt, color, 1.25);arrow(startAt, endAt, color, 7);
+  const nx = -dy/l, ny = dx/l;
+  let last = null;
+  for (const v of ticks(lo[axis], hi[axis])) {
+    const pt = origin();pt[axis] = v;
+    const xy = p(pt);
+    line([xy[0]-nx*2,xy[1]-ny*2],[xy[0]+nx*3,xy[1]+ny*3],color);
+    if (last && Math.hypot(xy[0]-last[0],xy[1]-last[1]) < 26) continue;
+    labels.push([fmt(v), [xy[0]+nx*13, xy[1]+ny*13]]);
+    last = xy;
+  }
+}
+function render() {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  width = rect.width;height = rect.height;
+  const sw = Math.round(width*dpr), sh = Math.round(height*dpr);
+  if (canvas.width !== sw || canvas.height !== sh) { canvas.width = sw;canvas.height = sh; }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,width,height);
+  const scale = Math.min(width*.87,height*.87)/(2*radius)*zoom;
+  const p = v => project(v,scale);
+  const a = p(origin());
+  const front = new Array(3).fill(0).map((_,i) => p(axisEnd(i)));
+  for (let i = 0; i < 2; i++) for (const v of ticks(lo[i],hi[i])) {
+    const q=origin();q[i]=v;
+    const r=q.slice();r[1-i]=end[1-i];
+    line(p(q),p(r),"#d2dfd9",1);
+  }
+  projected = xyz.map(p);
+  const primitives = [];
+  (data.faces || []).forEach((face,i) => primitives.push({kind:"face", ids:face, group:data.faceGroups?.[i] ?? i % data.legend.length}));
+  data.edges.forEach((edge,i) => primitives.push({kind:"edge", ids:edge, group:data.edgeGroups[i]}));
+  data.points.forEach((_,i) => primitives.push({kind:"point", ids:[i],group:data.pointGroups[i]}));
+  const depth = obj => obj.ids.reduce((s,i) => s+projected[i][2],0)/obj.ids.length;
+  primitives.sort((a,b) => depth(a)-depth(b));
+  for (const item of primitives) {
+    const col = data.palette[item.group], xy = item.ids.map(i => projected[i]);
+    if (item.kind === "face") {
+      ctx.beginPath();ctx.moveTo(xy[0][0],xy[0][1]);xy.slice(1).forEach(q => ctx.lineTo(q[0],q[1]));
+      ctx.closePath();ctx.fillStyle=col+"34";ctx.fill();
+    } else if (item.kind === "edge") {
+      line(xy[0],xy[1],col,2.8);
+      if (data.arrows) {
+        const endPoint = xy[0].map((v,j) => v + (xy[1][j]-v)*.78);
+        arrow(xy[0],endPoint,col,8);
+      }
+    } else {
+      const i = item.ids[0], active = selected === i || (data.faces && data.problem === "Q3450" && i === data.points.length-1);
+      ctx.beginPath();ctx.arc(xy[0][0],xy[0][1],active ? 7 : 4.1,0,Math.PI*2);
+      ctx.fillStyle=col;ctx.fill();ctx.strokeStyle="#fffefa";ctx.lineWidth=active ? 2 : 1.4;ctx.stroke();
+    }
+  }
+  const tickAnnotations = [];
+  for (let i = 0; i < 3; i++) axis(front[i],a,i,p,tickAnnotations);
+  const used = [];
+  function place(label, xy, color, font, choices) {
+    ctx.font = font;
+    const w = Math.min(ctx.measureText(label).width+6,width-10);
+    for (const [dx,dy] of choices) {
+      const x = Math.max(5,Math.min(width-w-5,xy[0]+dx)), y = Math.max(10,Math.min(height-10,xy[1]+dy));
+      const box = [x,y-9,x+w,y+9];
+      if (used.some(b => !(box[2]<b[0] || box[0]>b[2] || box[3]<b[1] || box[1]>b[3]))) continue;
+      used.push(box);textAt(label,x,y,color,font);
+      return;
+    }
+  }
+  for (let i = 0; i < 3; i++) {
+    const pt = front[i], dirX = pt[0] >= a[0] ? 1 : -1;
+    ctx.font = "600 12px system-ui";
+    const w = ctx.measureText(data.axes[i]).width;
+    place(data.axes[i],pt,"#294853","600 12px system-ui",[[dirX===1 ? 5 : -w-5,11],[6,-13],[-w-7,18],[5,27]]);
+  }
+  if (showLabels || selected !== -1) {
+    const indices = data.points.map((_,i) => i);
+    indices.sort((a,b) => (b===selected) - (a===selected));
+    for (const i of indices) {
+      if (!showLabels && i !== selected) continue;
+      const label = data.points[i][0] || (i === selected ? "Point " + (i+1) : "");
+      if (!label) continue;
+      place(label,projected[i],"#172b35","650 13px system-ui",[[8,-10],[8,10],[-30,-10],[-30,11],[6,-23],[6,24]]);
+    }
+  }
+  for (const [label, xy] of tickAnnotations) place(label,xy,"#3d5861","11px system-ui",[[-4,0]]);
+}
+function pause() { if (playing) { playing = false;cancelAnimationFrame(animationFrame);$("spin").setAttribute("aria-pressed","false"); } }
+function turn(dx,dy) { pause();yaw += dx;tilt = Math.max(-1.32,Math.min(1.32,tilt+dy));render(); }
+function scaleBy(value) { pause();zoom = Math.max(.65,Math.min(1.13,zoom*value));render(); }
+function reset() { pause();({yaw,tilt,zoom}=initial);selected=-1;$("readout").textContent="Select a point to read its coordinates.";render(); }
+function select(index) {
+  selected = index;
+  $("readout").textContent = index < 0 ? "Select a point to read its coordinates." : describe(index);
+  render();
+}
+function animation(t) {
+  if (!playing) return;
+  yaw += Math.min(t-latest,40) * .00049;latest = t;render();
+  animationFrame=requestAnimationFrame(animation);
+}
+$("left").onclick=()=>turn(-.23,0);$("right").onclick=()=>turn(.23,0);
+$("up").onclick=()=>turn(0,.17);$("down").onclick=()=>turn(0,-.17);
+$("smaller").onclick=()=>scaleBy(1/1.12);$("larger").onclick=()=>scaleBy(1.12);
+$("reset").onclick=reset;
+$("spin").onclick=()=>{ if (playing) { pause();return; } playing=true;latest=performance.now();$("spin").setAttribute("aria-pressed","true");animationFrame=requestAnimationFrame(animation); };
+$("labels").onclick=()=>{ showLabels=!showLabels;$("labels").setAttribute("aria-pressed",String(showLabels));render(); };
+canvas.addEventListener("pointerdown",e=>{pause();canvas.setPointerCapture(e.pointerId);pointer={x:e.clientX,y:e.clientY,travel:0};});
+canvas.addEventListener("pointermove",e=>{
+  if (!pointer) return;
+  const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;pointer.travel+=Math.abs(dx)+Math.abs(dy);
+  pointer.x=e.clientX;pointer.y=e.clientY;turn(dx*.011,dy*.009);
+});
+canvas.addEventListener("pointerup",e=>{
+  if (pointer && pointer.travel < 5) {
+    const rect=canvas.getBoundingClientRect();
+    const xy=[e.clientX-rect.left,e.clientY-rect.top];let best=-1,bestDist=15;
+    projected.forEach((p,i)=>{const d=Math.hypot(p[0]-xy[0],p[1]-xy[1]);if(d<bestDist){best=i;bestDist=d;}});
+    select(best);
+  }
+  pointer=null;
+});
+canvas.addEventListener("pointercancel",()=>{pointer=null;});
+canvas.addEventListener("keydown",e=>{
+  const actions={"ArrowLeft":()=>turn(-.2,0),"ArrowRight":()=>turn(.2,0),"ArrowUp":()=>turn(0,.15),"ArrowDown":()=>turn(0,-.15),
+    "+":()=>scaleBy(1.12),"=":()=>scaleBy(1.12),"-":()=>scaleBy(1/1.12),"Home":reset,"n":()=>select((selected+1)%xyz.length),"N":()=>select((selected+1)%xyz.length)};
+  if (actions[e.key]) {e.preventDefault();actions[e.key]();}
+});
+new ResizeObserver(render).observe(canvas);
+render();
+</script>
+</body>
+</html>

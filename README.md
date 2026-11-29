@@ -1,5 +1,9 @@
 # Equational validity for the time-warp algebra is coNP-complete
 
+<!-- verification-workflow-badges -->
+[![Repository verification](https://github.com/DannyExperiments/time-warp-equational-validity/actions/workflows/verify.yml/badge.svg)](https://github.com/DannyExperiments/time-warp-equational-validity/actions/workflows/verify.yml) [![Finite diagnostic](https://github.com/DannyExperiments/time-warp-equational-validity/actions/workflows/diagnostics.yml/badge.svg)](https://github.com/DannyExperiments/time-warp-equational-validity/actions/workflows/diagnostics.yml) [![Partial Lean check](https://github.com/DannyExperiments/time-warp-equational-validity/actions/workflows/lean.yml/badge.svg)](https://github.com/DannyExperiments/time-warp-equational-validity/actions/workflows/lean.yml) [![PDF build](https://github.com/DannyExperiments/time-warp-equational-validity/actions/workflows/pdf.yml/badge.svg)](https://github.com/DannyExperiments/time-warp-equational-validity/actions/workflows/pdf.yml)
+<!-- /verification-workflow-badges -->
+
 Given two syntax trees built from meet, join, composition, identity and involution, deciding whether they agree under all time-warp assignments is coNP-complete. Section 5 of the original paper gave an exponential upper bound and recorded coNP-hardness for the involution-free signature. The upper bound here includes involution and works directly on the input trees. [Original question](https://lmcs.episciences.org/12948/pdf#page=18)
 
 [Manuscript PDF](paper/main.pdf) · [Full proof](proof/PROOF.md) · [Worked interactive guide](figures/explore.html) · [Reproduce the checks](REPRODUCIBILITY.md)
@@ -21,4 +25,14 @@ To separate `(f ∘ g)′` from identity, evaluate at 5 and ask whether each val
 - The replay recorded 504,504 exact table comparisons and 10,000 rank diagnostics. These are finite checks.
 - The input model is ordinary syntax trees in the named signature. Complexity for succinct shared-subtree inputs is outside the theorem's scope.
 
-This is a private local release candidate for Q3564. See [status](STATUS.md), [citation](CITATION.cff) and [AI disclosure](AI_DISCLOSURE.md).
+This is a private release candidate for Q3564. See [status](STATUS.md), [citation](CITATION.cff) and [AI disclosure](AI_DISCLOSURE.md).
+
+<!-- rotating-coordinate-model -->
+
+## Rotating coordinate model
+
+![Three tails at the extra comparison point, rotating orthographic view](figures/rotate.gif)
+
+[Open the interactive 3D model](figures/rotate.html). Drag to rotate, or use the keyboard controls. Select a plotted point to inspect its coordinates.
+
+<!-- /rotating-coordinate-model -->

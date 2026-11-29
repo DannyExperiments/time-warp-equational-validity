@@ -3,10 +3,18 @@ message: "Cite the manuscript and record the Git commit of the copy you used."
 title: "Equational validity for the time-warp algebra is coNP-complete"
 authors:
   - name: "DannyExperiments"
-type: software
 keywords:
   - time-warp algebra
   - equational validity
   - coNP-completeness
   - distributive lattice-ordered monoids
   - threshold certificates
+version: "1.0.0"
+repository-code: "https://github.com/DannyExperiments/time-warp-equational-validity"
+doi: "10.5281/zenodo.24649930"
+preferred-citation:
+  type: article
+  title: "Equational validity for the time-warp algebra is coNP-complete"
+  authors:
+    - name: "DannyExperiments"
+  doi: "10.5281/zenodo.24649930"

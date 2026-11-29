@@ -1,0 +1,7 @@
+Q3564: Three tails at the extra comparison point
+Model coordinates and mathematical captions audited against the proof.
+Projection: orthographic, equal scale across all axes. Frame geometry fits the plotting panel throughout the rotation.
+GIF: 1000×650, 48 distinct frames, 120 ms per encoded frame, looping.
+HTML: embedded data agrees with rotate-model.json. All code runs offline.
+Headless Chrome: desktop and 390px mobile checked, with pointer drag, point selection, keyboard controls, zoom, spin and labels.
+The previous worked guide was preserved.
